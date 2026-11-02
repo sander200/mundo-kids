@@ -1,0 +1,8 @@
+{
+  "name": "Mundo Kids 3D",
+  "description": "Videojuego educativo 3D interactivo para niños de 4 a 6 años con mundos de formas, números, letras y exploración.",
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "permissions": []
+}
