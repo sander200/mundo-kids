@@ -1,15 +1,44 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, Check } from 'lucide-react';
 import { CharacterType, ExplorerConfig, HatType, Language } from '../types/game';
-import { soundEffects } from '../audio/soundEffects';
+import { TRANSLATIONS } from '../i18n/translations';
+import { soundEngine } from '../audio/soundEngine';
+import { ExplorerAvatar } from './GameArt';
 
 interface CharacterCustomizerModalProps {
   isOpen: boolean;
   onClose: () => void;
   config: ExplorerConfig;
-  onChangeConfig: (newConfig: ExplorerConfig) => void;
+  onChangeConfig: (next: ExplorerConfig) => void;
   lang: Language;
 }
+
+const CHARACTERS: Array<{
+  id: CharacterType;
+  icon: string;
+  names: Record<Language, string>;
+}> = [
+  { id: 'kid', icon: '🧒', names: { 'es-VE': 'Leo', 'pt-BR': 'Leo', 'en-US': 'Leo' } },
+  { id: 'bear', icon: '🐻', names: { 'es-VE': 'Bibi', 'pt-BR': 'Bibi', 'en-US': 'Bibi' } },
+  { id: 'bunny', icon: '🐰', names: { 'es-VE': 'Lili', 'pt-BR': 'Lili', 'en-US': 'Lili' } },
+  { id: 'robot', icon: '🤖', names: { 'es-VE': 'Tito', 'pt-BR': 'Tito', 'en-US': 'Tito' } },
+];
+
+const COLORS = [
+  { hex: '#38bdf8', label: 'Sky' },
+  { hex: '#f59e0b', label: 'Sun' },
+  { hex: '#f43f5e', label: 'Berry' },
+  { hex: '#22c55e', label: 'Leaf' },
+  { hex: '#a855f7', label: 'Lavender' },
+  { hex: '#fb923c', label: 'Peach' },
+];
+
+const HATS: Array<{ id: HatType; icon: string; names: Record<Language, string> }> = [
+  { id: 'propeller', icon: '🚁', names: { 'es-VE': 'Hélice', 'pt-BR': 'Hélice', 'en-US': 'Propeller' } },
+  { id: 'crown', icon: '👑', names: { 'es-VE': 'Corona', 'pt-BR': 'Coroa', 'en-US': 'Crown' } },
+  { id: 'safari', icon: '🧭', names: { 'es-VE': 'Safari', 'pt-BR': 'Safári', 'en-US': 'Safari' } },
+  { id: 'party', icon: '🎉', names: { 'es-VE': 'Fiesta', 'pt-BR': 'Festa', 'en-US': 'Party' } },
+];
 
 export const CharacterCustomizerModal: React.FC<CharacterCustomizerModalProps> = ({
   isOpen,
@@ -18,187 +47,176 @@ export const CharacterCustomizerModal: React.FC<CharacterCustomizerModalProps> =
   onChangeConfig,
   lang,
 }) => {
-  if (!isOpen) return null;
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const t = TRANSLATIONS[lang];
 
-  const characters: {
-    id: CharacterType;
-    namePt: string;
-    nameEs: string;
-    nameEn: string;
-    icon: string;
-  }[] = [
-    { id: 'kid', namePt: 'Leo Explorador', nameEs: 'Leo Explorador', nameEn: 'Leo Explorer', icon: '🧒' },
-    { id: 'bear', namePt: 'Ursinho Bibi', nameEs: 'Osito Bibi', nameEn: 'Bibi Bear', icon: '🐻' },
-    { id: 'bunny', namePt: 'Coelhinha Lili', nameEs: 'Conejita Lili', nameEn: 'Lili Bunny', icon: '🐰' },
-    { id: 'robot', namePt: 'Robozinho Tito', nameEs: 'Robotito Tito', nameEn: 'Tito Robot', icon: '🤖' },
-  ];
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (isOpen && !dialog.open) dialog.showModal();
+    else if (!isOpen && dialog.open) dialog.close();
+  }, [isOpen]);
 
-  const colors = [
-    { namePt: 'Azul Céu', nameEs: 'Azul Cielo', nameEn: 'Sky Blue', hex: '#38bdf8' },
-    { namePt: 'Amarelo Sol', nameEs: 'Amarillo Sol', nameEn: 'Sunny Yellow', hex: '#facc15' },
-    { namePt: 'Rosa Morango', nameEs: 'Rosa Fresa', nameEn: 'Berry Pink', hex: '#f43f5e' },
-    { namePt: 'Verde Folha', nameEs: 'Verde Hoja', nameEn: 'Leaf Green', hex: '#22c55e' },
-    { namePt: 'Roxo Mágico', nameEs: 'Morado Dulce', nameEn: 'Magic Purple', hex: '#a855f7' },
-    { namePt: 'Laranja Vivo', nameEs: 'Naranja Vivo', nameEn: 'Bright Orange', hex: '#f97316' },
-  ];
-
-  const hats: {
-    id: HatType;
-    labelPt: string;
-    labelEs: string;
-    labelEn: string;
-    icon: string;
-  }[] = [
-    { id: 'propeller', labelPt: 'Hélice', labelEs: 'Hélice', labelEn: 'Propeller', icon: '🚁' },
-    { id: 'crown', labelPt: 'Coroa', labelEs: 'Corona', labelEn: 'Crown', icon: '👑' },
-    { id: 'safari', labelPt: 'Safári', labelEs: 'Safari', labelEn: 'Safari', icon: '🧭' },
-    { id: 'party', labelPt: 'Festa', labelEs: 'Fiesta', labelEn: 'Party', icon: '🎉' },
-  ];
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const onDialogClose = () => onClose();
+    const onBackdropClick = (event: MouseEvent) => {
+      if ('closedBy' in HTMLDialogElement.prototype) return;
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) dialog.close();
+    };
+    dialog.addEventListener('close', onDialogClose);
+    dialog.addEventListener('click', onBackdropClick);
+    return () => {
+      dialog.removeEventListener('close', onDialogClose);
+      dialog.removeEventListener('click', onBackdropClick);
+    };
+  }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40">
-      <div className="bg-white rounded-3xl border-4 border-amber-300 shadow-2xl max-w-md w-full p-5 sm:p-6 relative max-h-[92vh] overflow-y-auto">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer transition-colors"
-          aria-label="Fechar"
-        >
-          <X className="w-5 h-5" />
-        </button>
+    <dialog
+      ref={dialogRef}
+      {...({ closedby: 'any' } as Record<string, string>)}
+      aria-labelledby="char-modal-title"
+      className="mk-dialog w-full"
+    >
+      <div className="bg-white rounded-[2rem] border-2 border-sky-200 shadow-2xl w-full max-h-[88dvh] overflow-y-auto p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2 mb-4">
+          <h2 id="char-modal-title" className="font-fredoka text-2xl font-bold text-slate-800">
+            {t.charModalTitle}
+          </h2>
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              onClose();
+            }}
+            aria-label={t.closeButton}
+            className="min-h-[44px] min-w-[44px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
 
-        <h2 className="text-xl sm:text-2xl font-black text-slate-800 mb-4">
-          {lang === 'pt'
-            ? 'Escolha seu Personagem'
-            : lang === 'es'
-              ? 'Elige tu Personaje'
-              : 'Choose Your Character'}
-        </h2>
+        {/* Live Vector Buddy Preview */}
+        <div className="flex flex-col items-center justify-center py-3 mb-5 rounded-3xl bg-sky-50/70 border border-sky-100">
+          <ExplorerAvatar config={config} size={108} />
+          <span className="mt-1 font-fredoka text-xl font-bold text-slate-800">
+            {config.name}
+          </span>
+        </div>
 
-        {/* 1. Character Species Picker */}
-        <div className="mb-5">
-          <label className="block text-xs font-extrabold text-slate-600 mb-2">
-            {lang === 'pt'
-              ? 'Quem você quer ser hoje?'
-              : lang === 'es'
-                ? '¿Quién quieres ser hoy?'
-                : 'Who do you want to play as?'}
-          </label>
-          <div className="grid grid-cols-2 gap-2.5">
-            {characters.map((ch) => {
-              const isSelected = config.characterType === ch.id;
-              const label =
-                lang === 'pt' ? ch.namePt : lang === 'es' ? ch.nameEs : ch.nameEn;
+        {/* Character Picker */}
+        <div className="mb-4">
+          <span className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-2">
+            {t.charWho}
+          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {CHARACTERS.map((ch) => {
+              const active = config.characterType === ch.id;
               return (
                 <button
                   key={ch.id}
+                  type="button"
                   onClick={() => {
-                    soundEffects.playBoing();
-                    onChangeConfig({ ...config, characterType: ch.id, name: label });
+                    soundEngine.playChime(0);
+                    onChangeConfig({ ...config, characterType: ch.id, name: ch.names[lang] });
+                    soundEngine.speak(ch.names[lang], lang);
                   }}
-                  className={`p-3 rounded-2xl flex items-center gap-2.5 border-2 transition-transform cursor-pointer ${
-                    isSelected
-                      ? 'border-amber-400 bg-amber-50 scale-[1.02] shadow-sm'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
+                  aria-pressed={active}
+                  className={`min-h-[54px] p-2.5 rounded-2xl border-2 flex items-center justify-center gap-2 font-extrabold text-sm transition-colors ${
+                    active
+                      ? 'bg-amber-50 border-amber-400 text-slate-900'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  <span className="text-3xl">{ch.icon}</span>
-                  <span className="text-sm font-black text-slate-800">{label}</span>
+                  <span className="text-2xl" aria-hidden="true">{ch.icon}</span>
+                  <span>{ch.names[lang]}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* 2. Outfit Color Picker */}
-        <div className="mb-5">
-          <label className="block text-xs font-extrabold text-slate-600 mb-2">
-            {lang === 'pt'
-              ? 'Cor da Roupa:'
-              : lang === 'es'
-                ? 'Color de Ropa:'
-                : 'Outfit Color:'}
-          </label>
-          <div className="grid grid-cols-3 gap-2.5">
-            {colors.map((c) => {
-              const isSelected = config.outfitColor === c.hex;
-              const label =
-                lang === 'pt' ? c.namePt : lang === 'es' ? c.nameEs : c.nameEn;
+        {/* Color Picker */}
+        <div className="mb-4">
+          <span className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-2">
+            {t.charColor}
+          </span>
+          <div className="grid grid-cols-6 gap-2">
+            {COLORS.map((c) => {
+              const active = config.outfitColor === c.hex;
               return (
                 <button
                   key={c.hex}
+                  type="button"
+                  aria-label={c.label}
+                  aria-pressed={active}
                   onClick={() => {
-                    soundEffects.playPop();
+                    soundEngine.playPop();
                     onChangeConfig({ ...config, outfitColor: c.hex });
                   }}
-                  className={`p-2.5 rounded-2xl flex flex-col items-center gap-1 border-2 transition-transform cursor-pointer ${
-                    isSelected
-                      ? 'border-slate-800 scale-105 shadow-sm bg-amber-50'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
+                  className={`min-h-[48px] rounded-2xl border-2 flex items-center justify-center transition-transform ${
+                    active ? 'border-slate-800 scale-105' : 'border-white shadow-xs'
                   }`}
+                  style={{ backgroundColor: c.hex }}
                 >
-                  <span
-                    className="w-7 h-7 rounded-full border-2 border-white shadow-inner flex items-center justify-center"
-                    style={{ backgroundColor: c.hex }}
-                  >
-                    {isSelected && <Check className="w-4 h-4 text-white stroke-[3]" />}
-                  </span>
-                  <span className="text-xs font-bold text-slate-700 whitespace-nowrap">
-                    {label}
-                  </span>
+                  {active && <Check className="w-5 h-5 text-white stroke-[3]" aria-hidden="true" />}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* 3. Hat Selection */}
-        <div className="mb-5">
-          <label className="block text-xs font-extrabold text-slate-600 mb-2">
-            {lang === 'pt' ? 'Chapéu Divertido:' : lang === 'es' ? 'Sombrero:' : 'Fun Hat:'}
-          </label>
-          <div className="grid grid-cols-4 gap-2">
-            {hats.map((h) => {
-              const isSelected = config.hatType === h.id;
-              const label =
-                lang === 'pt' ? h.labelPt : lang === 'es' ? h.labelEs : h.labelEn;
+        {/* Hat Picker */}
+        <div className="mb-6">
+          <span className="block text-xs font-black uppercase tracking-wider text-slate-500 mb-2">
+            {t.charHat}
+          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {HATS.map((h) => {
+              const active = config.hatType === h.id;
               return (
                 <button
                   key={h.id}
+                  type="button"
                   onClick={() => {
-                    soundEffects.playBoing();
+                    soundEngine.playPop();
                     onChangeConfig({ ...config, hatType: h.id });
                   }}
-                  className={`p-2.5 rounded-2xl flex flex-col items-center gap-1 border-2 transition-transform cursor-pointer ${
-                    isSelected
-                      ? 'border-amber-400 bg-amber-100 scale-105 shadow-sm font-black'
-                      : 'border-slate-200 hover:border-slate-300 bg-white'
+                  aria-pressed={active}
+                  className={`min-h-[54px] p-2.5 rounded-2xl border-2 flex items-center justify-center gap-1.5 text-sm font-extrabold transition-colors ${
+                    active
+                      ? 'bg-sky-50 border-sky-400 text-sky-950'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  <span className="text-2xl">{h.icon}</span>
-                  <span className="text-xs font-bold text-slate-700 whitespace-nowrap">
-                    {label}
-                  </span>
+                  <span className="text-xl" aria-hidden="true">{h.icon}</span>
+                  <span>{h.names[lang]}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Ready Button */}
         <button
+          type="button"
           onClick={() => {
-            soundEffects.playSuccess();
+            soundEngine.playSuccess();
             onClose();
           }}
-          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 active:scale-98 text-white font-black text-base shadow-lg border-2 border-white cursor-pointer transition-transform"
+          className="w-full min-h-[54px] rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-fredoka font-bold text-lg border-b-4 border-emerald-600 shadow-md transition-colors"
         >
-          {lang === 'pt'
-            ? 'Pronto para Brincar!'
-            : lang === 'es'
-              ? '¡Listo para Jugar!'
-              : 'Ready to Play!'}
+          {t.charReady}
         </button>
       </div>
-    </div>
+    </dialog>
   );
 };
