@@ -1,170 +1,222 @@
 import React from 'react';
-import { Clock, Globe, ShieldCheck, Tv } from 'lucide-react';
-import { Language } from '../types/game';
-import { soundEffects } from '../audio/soundEffects';
-
-export type ScreenTimeMinutes = 15 | 25 | 45 | 60;
+import {
+  Clock,
+  Music,
+  Volume2,
+  VolumeX,
+  SlidersHorizontal,
+  Sparkles,
+  Focus,
+  Star,
+} from 'lucide-react';
+import {
+  Language,
+  ScreenTimeMinutes,
+  SensorySettings,
+} from '../types/game';
+import { TRANSLATIONS } from '../i18n/translations';
+import { soundEngine } from '../audio/soundEngine';
 
 interface TopParentBarProps {
   lang: Language;
   onChangeLang: (lang: Language) => void;
+  sensory: SensorySettings;
+  onToggleProfile: () => void;
+  onToggleMusic: () => void;
+  onToggleVoice: () => void;
   screenTimeLimit: ScreenTimeMinutes;
   remainingSeconds: number;
-  onChangeScreenTime: (minutes: ScreenTimeMinutes) => void;
+  onChangeScreenTime: (mins: ScreenTimeMinutes) => void;
+  stars: number;
   onOpenParentModal: () => void;
-  isTvMode: boolean;
+}
+
+const TIME_PRESETS: ScreenTimeMinutes[] = [15, 25, 45, 60];
+
+function formatClock(totalSeconds: number): string {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export const TopParentBar: React.FC<TopParentBarProps> = ({
   lang,
   onChangeLang,
+  sensory,
+  onToggleProfile,
+  onToggleMusic,
+  onToggleVoice,
   screenTimeLimit,
   remainingSeconds,
   onChangeScreenTime,
+  stars,
   onOpenParentModal,
-  isTvMode,
 }) => {
-  const formatTime = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  };
+  const t = TRANSLATIONS[lang];
+  const isAdhd = sensory.profile === 'adhd';
 
-  const languages: { id: Language; label: string; title: string }[] = [
-    { id: 'es', label: '🇻🇪 ES (VE)', title: 'Español de Venezuela' },
-    { id: 'pt', label: '🇧🇷 PT', title: 'Português (Brasil)' },
-    { id: 'en', label: '🇺🇸 EN', title: 'English' },
-  ];
-
-  const timeOptions: { mins: ScreenTimeMinutes; label: string }[] = [
-    { mins: 15, label: '15m' },
-    { mins: 25, label: '25m' },
-    { mins: 45, label: '45m' },
-    { mins: 60, label: '1h' },
+  const langItems: Array<{ id: Language; flag: string; short: string }> = [
+    { id: 'es-VE', flag: '🇻🇪', short: 'ES' },
+    { id: 'pt-BR', flag: '🇧🇷', short: 'PT' },
+    { id: 'en-US', flag: '🇺🇸', short: 'EN' },
   ];
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 bg-slate-900/90 text-white border-b border-white/15 px-3 py-1.5 flex items-center justify-between gap-2 sm:gap-4 select-none">
-      {/* Left: Parent Area Title & Full Report Button */}
-      <div className="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={() => {
-            soundEffects.playPop();
-            onOpenParentModal();
-          }}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-xs font-extrabold text-amber-300 cursor-pointer transition-colors whitespace-nowrap"
-          title={
-            lang === 'pt'
-              ? 'Abrir Relatório dos Pais'
-              : lang === 'es'
-                ? 'Abrir Panel de Padres'
-                : 'Open Parent Report'
-          }
-        >
-          <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-          <span>
-            {lang === 'pt'
-              ? 'Área dos Pais'
-              : lang === 'es'
-                ? 'Área de Padres'
-                : 'Parents Area'}
-          </span>
-        </button>
+    <header className="w-full shrink-0 bg-white/90 backdrop-blur-md border-b border-slate-200/80 pt-safe px-safe z-30">
+      <div className="max-w-6xl mx-auto py-1.5 flex flex-wrap items-center justify-between gap-2">
+        {/* Left: Language Selector + Mode Quick Toggle */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div
+            role="group"
+            aria-label="Language"
+            className="flex items-center bg-slate-100 rounded-2xl p-0.5 border border-slate-200/80"
+          >
+            {langItems.map((item) => {
+              const active = lang === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playPop();
+                    onChangeLang(item.id);
+                  }}
+                  className={`min-h-[40px] sm:min-h-[42px] px-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1 transition-colors ${
+                    active
+                      ? 'bg-sky-600 text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-white/70'
+                  }`}
+                  aria-pressed={active}
+                >
+                  <span aria-hidden="true">{item.flag}</span>
+                  <span>{item.short}</span>
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Only shown on Android TV (never on phone or tablet) */}
-        {isTvMode && (
-          <div className="hidden md:flex items-center gap-1.5 text-[11px] font-bold text-sky-300 pl-2 border-l border-white/15 whitespace-nowrap">
-            <Tv className="w-3.5 h-3.5 text-sky-400" />
-            <span>
-              {lang === 'pt'
-                ? 'TV: Use as Setas ◀ ▶ ▲ ▼ e botão OK'
-                : lang === 'es'
-                  ? 'TV: Usa las Flechas ◀ ▶ ▲ ▼ y botón OK'
-                  : 'TV: Use Arrows ◀ ▶ ▲ ▼ and OK'}
+          {/* ADHD Focus vs Adventure Standard quick toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              onToggleProfile();
+            }}
+            className={`min-h-[40px] sm:min-h-[42px] px-3 rounded-2xl text-xs font-extrabold border flex items-center gap-1.5 transition-colors ${
+              isAdhd
+                ? 'bg-teal-50 border-teal-300 text-teal-800 hover:bg-teal-100'
+                : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+            }`}
+            title={isAdhd ? t.modeAdhdTitle : t.modeStandardTitle}
+          >
+            {isAdhd ? (
+              <Focus className="w-4 h-4 text-teal-600 shrink-0" aria-hidden="true" />
+            ) : (
+              <Sparkles className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+            )}
+            <span className="hidden xs:inline sm:inline">
+              {isAdhd ? t.modeAdhdShort : t.modeStandardShort}
+            </span>
+          </button>
+        </div>
+
+        {/* Right: Screen Time, Quick Sensory Audio, Stars & Parent Hub */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {/* Screen Time Quick Presets (15m, 25m, 45m, 1h) on md+ + live countdown */}
+          <div className="flex items-center gap-1 bg-slate-100 border border-slate-200/80 rounded-2xl px-2 py-0.5">
+            <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+            <span className="text-xs font-black text-slate-700 tabular-nums min-w-[42px]">
+              {formatClock(remainingSeconds)}
+            </span>
+            <div className="hidden lg:flex items-center gap-0.5 ml-1">
+              {TIME_PRESETS.map((mins) => {
+                const active = screenTimeLimit === mins;
+                return (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => {
+                      soundEngine.playPop();
+                      onChangeScreenTime(mins);
+                    }}
+                    className={`min-h-[34px] px-2 rounded-xl text-[11px] font-extrabold transition-colors ${
+                      active
+                        ? 'bg-slate-800 text-white'
+                        : 'text-slate-600 hover:bg-white'
+                    }`}
+                  >
+                    {mins === 60 ? '1h' : `${mins}m`}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Quick Music Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              onToggleMusic();
+            }}
+            aria-label={t.musicToggle}
+            aria-pressed={sensory.musicEnabled}
+            title={t.musicToggle}
+            className={`min-h-[40px] min-w-[40px] sm:min-h-[42px] sm:min-w-[42px] rounded-2xl border flex items-center justify-center transition-colors ${
+              sensory.musicEnabled
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-slate-600'
+            }`}
+          >
+            <Music className="w-4 h-4" aria-hidden="true" />
+          </button>
+
+          {/* Quick Voice Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              onToggleVoice();
+            }}
+            aria-label={t.voiceToggle}
+            aria-pressed={sensory.voiceEnabled}
+            title={t.voiceToggle}
+            className={`min-h-[40px] min-w-[40px] sm:min-h-[42px] sm:min-w-[42px] rounded-2xl border flex items-center justify-center transition-colors ${
+              sensory.voiceEnabled
+                ? 'bg-sky-50 border-sky-300 text-sky-700'
+                : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-slate-600'
+            }`}
+          >
+            {sensory.voiceEnabled ? (
+              <Volume2 className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <VolumeX className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
+
+          {/* Total Stars Pill */}
+          <div
+            className="min-h-[40px] sm:min-h-[42px] px-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-1"
+            aria-label={`${stars} ${t.starsLabel}`}
+          >
+            <Star className="w-4 h-4 fill-amber-400 text-amber-500" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-black text-amber-900 tabular-nums">
+              {stars}
             </span>
           </div>
-        )}
-      </div>
 
-      {/* Center: Screen Time Selector (15 min, 25 min, 45 min, 1 hr) */}
-      <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
-        <div className="hidden sm:flex items-center gap-1 text-xs font-bold text-slate-300 whitespace-nowrap shrink-0">
-          <Clock className="w-3.5 h-3.5 text-amber-400" />
-          <span>
-            {lang === 'pt'
-              ? 'Tempo de Tela:'
-              : lang === 'es'
-                ? 'Tiempo de Pantalla:'
-                : 'Screen Time:'}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1 bg-slate-800 p-0.5 rounded-lg border border-white/10 shrink-0">
-          {timeOptions.map((opt) => {
-            const active = screenTimeLimit === opt.mins;
-            return (
-              <button
-                key={opt.mins}
-                type="button"
-                onClick={() => {
-                  soundEffects.playPop();
-                  onChangeScreenTime(opt.mins);
-                }}
-                className={`px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-amber-400 text-slate-950 shadow-sm'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Live Remaining Countdown */}
-        <span
-          className={`text-xs font-mono font-bold tabular-nums px-1.5 py-0.5 rounded bg-slate-800/90 border border-white/10 whitespace-nowrap shrink-0 ${
-            remainingSeconds <= 60 ? 'text-rose-400' : 'text-emerald-300'
-          }`}
-          title={
-            lang === 'pt'
-              ? 'Tempo restante'
-              : lang === 'es'
-                ? 'Tiempo restante'
-                : 'Remaining time'
-          }
-        >
-          {formatTime(remainingSeconds)}
-        </span>
-      </div>
-
-      {/* Right: Language Switcher (PT-BR, ES, EN) */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        <Globe className="hidden md:block w-3.5 h-3.5 text-sky-400 shrink-0" />
-        <div className="flex items-center gap-1 bg-slate-800 p-0.5 rounded-lg border border-white/10">
-          {languages.map((l) => {
-            const active = lang === l.id;
-            return (
-              <button
-                key={l.id}
-                type="button"
-                onClick={() => {
-                  soundEffects.playPop();
-                  onChangeLang(l.id);
-                }}
-                title={l.title}
-                className={`px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-sky-400 text-slate-950 shadow-sm'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                {l.label}
-              </button>
-            );
-          })}
+          {/* Parent Dashboard & Settings Button */}
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              onOpenParentModal();
+            }}
+            className="min-h-[40px] sm:min-h-[42px] px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition-colors"
+          >
+            <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{t.parentArea}</span>
+          </button>
         </div>
       </div>
     </header>

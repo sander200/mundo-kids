@@ -1,0 +1,18 @@
+{
+  "name": "Mundo Kids · Sanderverse",
+  "short_name": "Mundo Kids",
+  "description": "Jogos educativos calmos e inclusivos para crianças de 4 a 8 anos (TDAH e neurotípicas).",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7f4ec",
+  "theme_color": "#f7f4ec",
+  "icons": [
+    {
+      "src": "/assets/aistudio/logo_banner_261b7a7d.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+.git/
+.gitignore
+.env
+.env.*
+.aistudio/
+.cache/
+node_modules/.cache/
+android/
+*.apk
+*.keystore
+*.jks
+*.log
+README.md

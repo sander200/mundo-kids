@@ -1,124 +1,129 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { Play, Volume2 } from 'lucide-react';
 import { Language } from '../types/game';
-import { soundEffects } from '../audio/soundEffects';
+import { TRANSLATIONS } from '../i18n/translations';
+import { soundEngine } from '../audio/soundEngine';
 
 interface IntroSplashProps {
   lang: Language;
+  onChangeLang: (lang: Language) => void;
   onFinish: () => void;
 }
 
-export const IntroSplash: React.FC<IntroSplashProps> = ({ lang, onFinish }) => {
-  const [startedAudio, setStartedAudio] = useState(false);
+export const IntroSplash: React.FC<IntroSplashProps> = ({
+  lang,
+  onChangeLang,
+  onFinish,
+}) => {
   const [exiting, setExiting] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const t = TRANSLATIONS[lang];
 
-  const handleStart = () => {
+  const handleStart = useCallback(() => {
     if (exiting) return;
-    setStartedAudio(true);
-    soundEffects.playIntroJingle();
     setExiting(true);
-    setTimeout(() => {
+    soundEngine.playIntroJingle();
+    window.setTimeout(() => {
       onFinish();
-    }, 1850);
-  };
+    }, 1550);
+  }, [exiting, onFinish]);
 
-  // Try playing intro jingle gently on mount, and support Android TV OK / Enter / Space key
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (['Enter', 'Space', 'NumpadEnter'].includes(e.code) || e.key === 'Enter') {
+      if (e.key === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') {
+        const active = document.activeElement as HTMLElement | null;
+        if (active && active.dataset.langBtn === 'true') return;
         e.preventDefault();
         handleStart();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [handleStart]);
+
+  const langOptions: Array<{ id: Language; flag: string; label: string }> = [
+    { id: 'es-VE', flag: '🇻🇪', label: 'ES' },
+    { id: 'pt-BR', flag: '🇧🇷', label: 'PT' },
+    { id: 'en-US', flag: '🇺🇸', label: 'EN' },
+  ];
 
   return (
-    <div
-      onClick={handleStart}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 px-4 select-none cursor-pointer transition-opacity duration-500 ${
+    <main
+      className={`min-h-dvh w-full flex flex-col items-center justify-center px-safe pt-safe pb-safe transition-opacity duration-500 ${
         exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
+      style={{
+        background:
+          'radial-gradient(circle at 50% 28%, #eef7ff 0%, #f7f4ec 62%, #f1ede2 100%)',
+      }}
     >
-      {/* Subtle radial glow behind the Sanderverse logo */}
-      <div
-        className="absolute w-[min(640px,90vw)] h-[min(420px,65vh)] rounded-full opacity-35 pointer-events-none"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(56,189,248,0.55) 0%, rgba(245,158,11,0.35) 50%, rgba(15,23,42,0) 75%)',
-        }}
-      />
+      {/* Clean discrete language quick-pills on intro */}
+      <div className="mb-5 flex items-center gap-2 bg-white/85 border border-slate-200/80 rounded-full p-1.5 shadow-sm">
+        {langOptions.map((opt) => {
+          const active = lang === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              data-lang-btn="true"
+              onClick={() => {
+                soundEngine.playPop();
+                onChangeLang(opt.id);
+              }}
+              className={`min-h-[44px] min-w-[64px] px-3.5 rounded-full text-sm font-extrabold flex items-center justify-center gap-1.5 transition-colors ${
+                active
+                  ? 'bg-sky-600 text-white shadow-sm'
+                  : 'text-slate-700 hover:bg-slate-100'
+              }`}
+              aria-pressed={active}
+            >
+              <span aria-hidden="true">{opt.flag}</span>
+              <span>{opt.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
-      {/* Logo Frame */}
-      <div
-        className={`relative z-10 max-w-xl w-full flex flex-col items-center transition-transform duration-700 ${
-          exiting ? 'scale-105' : 'scale-100 animate-float'
-        }`}
-      >
-        <div className="w-full rounded-3xl overflow-hidden border-4 border-amber-400/80 shadow-2xl bg-black flex items-center justify-center aspect-video">
+      {/* Sanderverse Logo Card */}
+      <div className="w-full max-w-lg flex flex-col items-center text-center px-2">
+        <div className="anim-float w-full rounded-[2rem] overflow-hidden border-4 border-white shadow-xl bg-slate-950 aspect-[16/9] flex items-center justify-center">
           {!imgError ? (
             <img
               src="/assets/aistudio/logo_banner_261b7a7d.jpg"
-              alt="Sanderverse Studio Logo"
-              referrerPolicy="no-referrer"
+              alt="Sanderverse Mundo Kids"
               onError={() => setImgError(true)}
               className="w-full h-full object-contain"
             />
           ) : (
-            <div className="flex flex-col items-center justify-center p-8 text-center">
-              <span className="text-4xl sm:text-5xl font-black tracking-wider text-amber-400">
-                SANDERVERSE
-              </span>
-            </div>
+            <span className="font-fredoka text-4xl sm:text-5xl font-bold text-amber-400 tracking-wide">
+              SANDERVERSE
+            </span>
           )}
         </div>
 
-        {/* Mundo Kids Title */}
-        <div className="mt-5 text-center">
-          <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight font-fredoka">
-            MUNDO KIDS 3D
-          </h1>
-          <p className="mt-1.5 text-sm sm:text-base font-bold text-sky-300">
-            {lang === 'pt'
-              ? 'Aventura Educativa para Crianças de 4 a 6 Anos'
-              : lang === 'es'
-                ? 'Aventura Educativa para Niños de 4 a 6 Años'
-                : 'Educational 3D Adventure for Ages 4 to 6'}
-          </p>
-        </div>
+        <h1 className="mt-6 font-fredoka text-4xl sm:text-5xl font-bold text-slate-800 tracking-tight">
+          {t.appName}
+        </h1>
+        <p className="mt-2 text-base sm:text-lg font-bold text-slate-600 max-w-md">
+          {t.splashSubtitle}
+        </p>
 
-        {/* Start Button (Touch / Click / Android TV OK) */}
+        {/* Big inviting Start Button (Touch / Mouse / TV OK) */}
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleStart();
-          }}
           autoFocus
-          className="mt-7 px-8 py-4 rounded-3xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 active:scale-95 text-slate-950 font-black text-lg sm:text-xl shadow-2xl border-4 border-white flex items-center gap-3 cursor-pointer transition-transform focus:outline-none focus:ring-4 focus:ring-sky-400"
+          data-tv-autofocus="true"
+          onClick={handleStart}
+          className="mt-7 min-h-[60px] px-9 py-4 rounded-3xl bg-amber-400 hover:bg-amber-300 active:translate-y-0.5 text-slate-900 font-fredoka font-bold text-xl sm:text-2xl border-b-4 border-amber-500 shadow-lg flex items-center gap-3 transition-all"
         >
-          {startedAudio ? (
-            <Volume2 className="w-7 h-7 text-slate-950 animate-bounce" />
+          {exiting ? (
+            <Volume2 className="w-7 h-7 text-slate-900" aria-hidden="true" />
           ) : (
-            <Play className="w-7 h-7 fill-slate-950 text-slate-950" />
+            <Play className="w-7 h-7 fill-slate-900 text-slate-900" aria-hidden="true" />
           )}
-          <span className="whitespace-nowrap">
-            {startedAudio
-              ? lang === 'pt'
-                ? 'Entrando no Mundo...'
-                : lang === 'es'
-                  ? 'Entrando al Mundo...'
-                  : 'Entering World...'
-              : lang === 'pt'
-                ? 'Começar a Brincar!'
-                : lang === 'es'
-                  ? '¡Empezar a Jugar!'
-                  : 'Start Playing!'}
-          </span>
+          <span>{exiting ? t.splashEntering : t.splashStart}</span>
         </button>
       </div>
-    </div>
+    </main>
   );
 };
